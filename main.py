@@ -54,6 +54,7 @@ alpha = 0.25
 trail = None
 previous_position = None
 
+
 try:
     while True:
         success, frame = cap.read()
@@ -81,7 +82,9 @@ try:
             timestamp
         )
 
-        for hand in result.hand_landmarks:
+        hands = result.hand_landmarks
+
+        for hand in hands:
 
             points = []
 
@@ -95,60 +98,60 @@ try:
 
             pinch_distance = distance(thumb_tip, index_tip)
 
-            target_x = index_tip.x * width
-            target_y = index_tip.y * height
+            # target_x = index_tip.x * width
+            # target_y = index_tip.y * height
 
-            smooth_x += (target_x - smooth_x) * alpha
-            smooth_y += (target_y - smooth_y) * alpha
+            # smooth_x += (target_x - smooth_x) * alpha
+            # smooth_y += (target_y - smooth_y) * alpha
 
-            x = int(smooth_x)
-            y = int(smooth_y)
+            # x = int(smooth_x)
+            # y = int(smooth_y)
 
-            radius = int(20 + pinch_distance * 300)
+            # radius = int(20 + pinch_distance * 300)
 
-            radius = max(15, min(radius, 100))
+            # radius = max(15, min(radius, 100))
 
-            if trail is None:
-                trail = np.zeros_like(frame)
+            # if trail is None:
+            #     trail = np.zeros_like(frame)
 
-            trail = cv2.addWeighted(
-                trail, 0.90,
-                np.zeros_like(trail), 0,
-                0
-            )
+            # trail = cv2.addWeighted(
+            #     trail, 0.90,
+            #     np.zeros_like(trail), 0,
+            #     0
+            # )
 
-            if previous_position is not None:
-                cv2.line(
-                    trail,
-                    previous_position,
-                    (x, y),
-                    (255, 0, 255),
-                    8
-                )
+            # if previous_position is not None:
+            #     cv2.line(
+            #         trail,
+            #         previous_position,
+            #         (x, y),
+            #         (255, 0, 255),
+            #         8
+            #     )
 
-            previous_position = (x, y)
+            # previous_position = (x, y)
 
-            for _ in range(10):
-                particles.append(Particle(x, y))
+            # for _ in range(10):
+            #     particles.append(Particle(x, y))
 
-            glow = cv2.GaussianBlur(trail, (0, 0), 12)
+            # glow = cv2.GaussianBlur(trail, (0, 0), 12)
 
-            frame = cv2.addWeighted(frame, 1.0, glow, 0.8, 0)
+            # frame = cv2.addWeighted(frame, 1.0, glow, 0.8, 0)
             
-            cv2.circle(
-                frame,
-                (x, y),
-                radius + 8,
-                (255, 0, 255),
-                -1
-            )
-            cv2.circle(
-                frame,
-                (x, y),
-                radius,
-                (255, 255, 255),
-                -1
-            )
+            # cv2.circle(
+            #     frame,
+            #     (x, y),
+            #     radius + 8,
+            #     (255, 0, 255),
+            #     -1
+            # )
+            # cv2.circle(
+            #     frame,
+            #     (x, y),
+            #     radius,
+            #     (255, 255, 255),
+            #     -1
+            # )
 
             angle = calculate_angle(
                 hand[5],
@@ -193,14 +196,58 @@ try:
                     2
                 )
 
-            for particle in particles:
-                particle.update()
-                particle.draw(frame)
+        if len(hands) == 2:
+            sorted_hands = sorted(
+                hands,
+                key=lambda hand: hand[0].x
+            )
 
-            particles = [
-                particle for particle in particles
-                if particle.life > 0
+            left_hand = sorted_hands[0]
+            right_hand = sorted_hands[1]
+
+            left_top = left_hand[8]
+            right_top = right_hand[8]
+
+            left_bottom = left_hand[20]
+            right_bottom = right_hand[20]
+
+            points = [
+                (int(left_top.x * width), int(left_top.y * height)),
+                (int(right_top.x * width), int(right_top.y * height)),
+                (int(right_bottom.x * width), int(right_bottom.y * height)),
+                (int(left_bottom.x * width), int(left_bottom.y * height))
             ]
+
+            polygon = np.array(points, dtype=np.int32)
+
+            mask = np.zeros((height, width), dtype=np.uint8)
+
+            cv2.fillPoly(mask, [polygon], (255, 255, 255))
+
+            filtered = cv2.applyColorMap(
+                frame,
+                cv2.COLORMAP_JET
+            )
+
+            frame[mask == 255] = filtered[mask == 255]
+
+            cv2.polylines(
+                frame,
+                [polygon],
+                True,
+                (255, 0, 255),
+                3
+            )
+
+
+            # for particle in particles:
+            #     particle.update()
+            #     particle.draw(frame)
+
+            # particles = [
+            #     particle for particle in particles
+            #     if particle.life > 0
+            # ]
 
         cv2.imshow("Hand Tracking Playground", frame)
 

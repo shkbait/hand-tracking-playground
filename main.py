@@ -12,6 +12,8 @@ from gestures import recognize_gesture, get_finger_states, distance
 
 from particles import Particle
 
+particles = []
+
 
 MODEL_PATH = "models/hand_landmarker.task"
 
@@ -83,8 +85,6 @@ try:
 
             points = []
 
-            particles = []
-
             gesture = recognize_gesture(hand)
 
             index_tip = hand[8]
@@ -128,7 +128,7 @@ try:
 
             previous_position = (x, y)
 
-            for _ in range(3):
+            for _ in range(10):
                 particles.append(Particle(x, y))
 
             glow = cv2.GaussianBlur(trail, (0, 0), 12)
